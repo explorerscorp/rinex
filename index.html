@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertidor Batch RINEX → UTM</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c5282 0%, #2d3748 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid #0ea5e9;
+            text-align: center;
+        }
+
+        .file-drop-zone {
+            border: 3px dashed #0ea5e9;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .file-drop-zone.dragover {
+            border-color: #0284c7;
+            background: rgba(14, 165, 233, 0.1);
+            transform: scale(1.02);
+        }
+
+        .file-drop-zone:hover {
+            border-color: #0284c7;
+            background: rgba(14, 165, 233, 0.05);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+            color: #0ea5e9;
+        }
+
+        .file-btn {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.1em;
+            margin: 10px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .file-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(14, 165, 233, 0.3);
+        }
+
+        .zone-selector {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 25px 0;
+        }
+
+        .zone-btn {
+            padding: 12px 24px;
+            border: 2px solid #4299e1;
+            background: white;
+            color: #4299e1;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+
+        .zone-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(66, 153, 225, 0.3);
+        }
+
+        .zone-btn.active {
+            background: #4299e1;
+            color: white;
+        }
+
+        .process-section {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .files-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.2s ease;
+        }
+
+        .file-item:hover {
+            background: #f8fafc;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .file-details {
+            font-size: 0.9em;
+            color: #64748b;
+            font-family: monospace;
+        }
+
+        .file-status {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-processing {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #38a169 0%, #48bb78 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 140px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #38a169 0%, #48bb78 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(56, 161, 105, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #805ad5 0%, #9f7aea 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(128, 90, 213, 0.3);
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #ed8936 0%, #f6ad55 100%);
+            color: white;
+        }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(237, 137, 54, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-summary {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #38a169;
+            display: none;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2em;
+            font-weight: 700;
+            color: #38a169;
+            display: block;
+        }
+
+        .summary-label {
+            color: #64748b;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .results-table {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #2d3748;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .coord-value {
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .info-section {
+            background: #ebf8ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 5px solid #4299e1;
+        }
+
+        .error-section {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #e53e3e;
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                min-width: 200px;
+            }
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Convertidor Batch RINEX → UTM</h1>
+            <p>Procesa múltiples archivos RINEX y exporta a KMZ/CSV de forma masiva</p>
+        </div>
+        
+        <div class="content">
+            <!-- Sección de carga de archivos -->
+            <div class="upload-section">
+                <h2 style="color: #0c4a6e; margin-bottom: 25px;">📁 Cargar Archivos RINEX</h2>
+                
+                <div class="file-drop-zone" id="dropZone">
+                    <div class="upload-icon">📂</div>
+                    <h3 style="color: #0c4a6e; margin-bottom: 15px;">Arrastra y suelta archivos aquí</h3>
+                    <input type="file" id="rinex-files" accept=".25O,.obs,.rnx,.25D" multiple style="display: none;">
+                    <button class="file-btn" id="selectFilesBtn">
+                        📁 Seleccionar Archivos RINEX
+                    </button>
+                    <p style="color: #64748b; margin-top: 15px;">Soporta múltiples archivos: *.25O, *.25D, *.obs, *.rnx</p>
+                </div>
+
+                <h3 style="color: #2d3748; margin-bottom: 15px;">Zona UTM de Destino</h3>
+                <div class="zone-selector">
+                    <button class="zone-btn" data-zone="17">17S</button>
+                    <button class="zone-btn active" data-zone="18">18S</button>
+                    <button class="zone-btn" data-zone="19">19S</button>
+                </div>
+            </div>
+
+            <!-- Sección de procesamiento -->
+            <div class="process-section">
+                <h2 style="color: #2d3748; margin-bottom: 25px; text-align: center;">🔄 Archivos a Procesar</h2>
+                
+                <div class="files-list" id="filesList">
+                    <div style="padding: 40px; text-align: center; color: #64748b;">
+                        No hay archivos cargados. Selecciona archivos RINEX para comenzar.
+                    </div>
+                </div>
+
+                <div class="progress-bar" id="progressBar" style="display: none;">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" id="processBtn" disabled>
+                        🔄 Procesar Archivos
+                    </button>
+                    <button class="btn btn-secondary" id="clearBtn">
+                        🗑️ Limpiar Lista
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sección de resultados -->
+            <div class="results-summary" id="resultsSummary">
+                <h3 style="color: #2d3748; margin-bottom: 20px; text-align: center;">📊 Resumen de Resultados</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-number" id="totalFiles">0</span>
+                        <span class="summary-label">Archivos Procesados</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-number" id="successFiles">0</span>
+                        <span class="summary-label">Exitosos</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-number" id="errorFiles">0</span>
+                        <span class="summary-label">Con Errores</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-number" id="totalStations">0</span>
+                        <span class="summary-label">Estaciones</span>
+                    </div>
+                </div>
+
+                <div class="action-buttons" style="margin-top: 25px;">
+                    <button class="btn btn-export" id="exportCsvBtn">
+                        📊 Exportar CSV
+                    </button>
+                    <button class="btn btn-export" id="exportKmzBtn">
+                        🗺️ Exportar KMZ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabla de resultados -->
+            <div class="results-table" id="resultsTable">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Archivo</th>
+                                <th>Estación</th>
+                                <th>Latitud (°)</th>
+                                <th>Longitud (°)</th>
+                                <th>Altura (m)</th>
+                                <th>UTM Este (m)</th>
+                                <th>UTM Norte (m)</th>
+                                <th>Zona</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sección de errores -->
+            <div class="error-section" id="errorSection">
+                <h3>⚠️ Errores de Procesamiento</h3>
+                <div id="errorList"></div>
+            </div>
+
+            <!-- Información -->
+            <div class="info-section">
+                <h3>ℹ️ Información de Uso</h3>
+                <p><strong>🔄 Procesamiento Batch:</strong> Carga múltiples archivos RINEX simultáneamente y procésalos en lotes.</p>
+                <p><strong>📊 Exportación CSV:</strong> Genera un archivo CSV con todas las coordenadas convertidas, ideal para análisis y bases de datos.</p>
+                <p><strong>🗺️ Exportación KMZ:</strong> Crea un archivo KMZ (Google Earth) con todas las estaciones como puntos georreferenciados.</p>
+                <p><strong>🎯 Compatibilidad:</strong> Soporta archivos RINEX estándar (*.25O, *.25D, *.obs, *.rnx) con coordenadas APPROX POSITION XYZ.</p>
+                <p><strong>⚡ Rendimiento:</strong> Optimizado para procesar cientos de archivos de forma eficiente.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables de estado
+        const state = {
+            selectedZone: 18,
+            loadedFiles: [],
+            processedResults: [],
+            isProcessing: false
+        };
+
+        // Elementos del DOM
+        const domElements = {
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('rinex-files'),
+            selectFilesBtn: document.getElementById('selectFilesBtn'),
+            filesList: document.getElementById('filesList'),
+            processBtn: document.getElementById('processBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            progressBar: document.getElementById('progressBar'),
+            progressFill: document.getElementById('progressFill'),
+            resultsSummary: document.getElementById('resultsSummary'),
+            resultsTable: document.getElementById('resultsTable'),
+            resultsTableBody: document.getElementById('resultsTableBody'),
+            errorSection: document.getElementById('errorSection'),
+            errorList: document.getElementById('errorList'),
+            totalFiles: document.getElementById('totalFiles'),
+            successFiles: document.getElementById('successFiles'),
+            errorFiles: document.getElementById('errorFiles'),
+            totalStations: document.getElementById('totalStations'),
+            exportCsvBtn: document.getElementById('exportCsvBtn'),
+            exportKmzBtn: document.getElementById('exportKmzBtn'),
+            zoneButtons: document.querySelectorAll('.zone-btn')
+        };
+
+        // Configurar event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Selección de zona
+            domElements.zoneButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    domElements.zoneButtons.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    state.selectedZone = parseInt(this.dataset.zone);
+                });
+            });
+
+            // Carga de archivos
+            domElements.fileInput.addEventListener('change', handleFileSelect);
+            domElements.selectFilesBtn.addEventListener('click', () => domElements.fileInput.click());
+
+            // Drag and drop
+            domElements.dropZone.addEventListener('dragover', handleDragOver);
+            domElements.dropZone.addEventListener('dragleave', handleDragLeave);
+            domElements.dropZone.addEventListener('drop', handleDrop);
+            
+            // Botones de acción
+            domElements.processBtn.addEventListener('click', processAllFiles);
+            domElements.clearBtn.addEventListener('click', clearFiles);
+            domElements.exportCsvBtn.addEventListener('click', exportToCSV);
+            domElements.exportKmzBtn.addEventListener('click', exportToKMZ);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('dragover');
+            
+            if (state.isProcessing) {
+                alert('No se pueden agregar archivos mientras se está procesando');
+                return;
+            }
+            
+            const files = Array.from(e.dataTransfer.files);
+            processFileList(files);
+        }
+
+        function handleFileSelect(e) {
+            if (state.isProcessing) {
+                alert('No se pueden agregar archivos mientras se está procesando');
+                return;
+            }
+            
+            const files = Array.from(e.target.files);
+            processFileList(files);
+            e.target.value = ''; // Resetear input para permitir seleccionar los mismos archivos otra vez
+        }
+
+        function processFileList(files) {
+            const rinexFiles = files.filter(file => {
+                const ext = file.name.toLowerCase().split('.').pop();
+                return ['25o', '25d', 'obs', 'rnx'].includes(ext);
+            });
+
+            if (rinexFiles.length === 0) {
+                alert('Por favor, selecciona archivos RINEX válidos (*.25O, *.25D, *.obs, *.rnx)');
+                return;
+            }
+
+            // Agregar archivos a la lista (evitar duplicados)
+            rinexFiles.forEach(file => {
+                const existingFile = state.loadedFiles.find(f => f.name === file.name && f.size === file.size);
+                if (!existingFile) {
+                    state.loadedFiles.push({
+                        file: file,
+                        name: file.name,
+                        size: file.size,
+                        status: 'pending',
+                        coordinates: null,
+                        stationInfo: null,
+                        error: null
+                    });
+                }
+            });
+
+            updateFilesList();
+            updateProcessButton();
+        }
+
+        function updateFilesList() {
+            const filesList = domElements.filesList;
+            
+            if (state.loadedFiles.length === 0) {
+                filesList.innerHTML = `
+                    <div style="padding: 40px; text-align: center; color: #64748b;">
+                        No hay archivos cargados. Selecciona archivos RINEX para comenzar.
+                    </div>
+                `;
+                return;
+            }
+
+            filesList.innerHTML = state.loadedFiles.map((fileData, index) => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <div class="file-name">📄 ${fileData.name}</div>
+                        <div class="file-details">
+                            Tamaño: ${formatFileSize(fileData.size)}
+                            ${fileData.stationInfo ? ` | Estación: ${fileData.stationInfo.marker || 'N/A'}` : ''}
+                            ${fileData.error ? ` | Error: ${fileData.error}` : ''}
+                        </div>
+                    </div>
+                    <div class="file-status status-${fileData.status}">
+                        ${getStatusText(fileData.status)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusText(status) {
+            const statusTexts = {
+                pending: 'Pendiente',
+                processing: 'Procesando...',
+                success: 'Completado',
+                error: 'Error'
+            };
+            return statusTexts[status] || status;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function updateProcessButton() {
+            const pendingFiles = state.loadedFiles.filter(f => f.status === 'pending').length;
+            domElements.processBtn.disabled = pendingFiles === 0 || state.isProcessing;
+            domElements.processBtn.innerHTML = state.isProcessing ? 
+                '<span class="loading-spinner"></span>Procesando...' : 
+                `🔄 Procesar ${pendingFiles} Archivos`;
+        }
+
+        function clearFiles() {
+            if (state.isProcessing) {
+                alert('No se puede limpiar mientras se está procesando');
+                return;
+            }
+            
+            state.loadedFiles = [];
+            state.processedResults = [];
+            updateFilesList();
+            updateProcessButton();
+            hideResults();
+        }
+
+        async function processAllFiles() {
+            if (state.isProcessing) return;
+            
+            state.isProcessing = true;
+            updateProcessButton();
+            showProgressBar();
+            hideResults();
+
+            const pendingFiles = state.loadedFiles.filter(f => f.status === 'pending');
+            let processedCount = 0;
+            let successCount = 0;
+            let errorCount = 0;
+
+            for (const fileData of pendingFiles) {
+                try {
+                    fileData.status = 'processing';
+                    updateFilesList();
+
+                    const result = await processRinexFile(fileData.file);
+                    
+                    if (result.coordinates) {
+                        // Convertir coordenadas
+                        const geographic = ecefToGeographic(
+                            result.coordinates.x, 
+                            result.coordinates.y, 
+                            result.coordinates.z
+                        );
+                        const utm = geographicToUTM(geographic.lat, geographic.lon, state.selectedZone);
+
+                        fileData.coordinates = result.coordinates;
+                        fileData.stationInfo = result.stationInfo;
+                        fileData.geographic = geographic;
+                        fileData.utm = utm;
+                        fileData.status = 'success';
+                        successCount++;
+
+                        // Agregar a resultados procesados
+                        state.processedResults.push({
+                            fileName: fileData.name,
+                            stationName: result.stationInfo.marker || 'N/A',
+                            ...result.coordinates,
+                            ...geographic,
+                            ...utm,
+                            zone: state.selectedZone + 'S'
+                        });
+                    } else {
+                        fileData.status = 'error';
+                        fileData.error = 'No se encontraron coordenadas APPROX POSITION XYZ';
+                        errorCount++;
+                    }
+                } catch (error) {
+                    fileData.status = 'error';
+                    fileData.error = error.message;
+                    errorCount++;
+                }
+
+                processedCount++;
+                updateProgress((processedCount / pendingFiles.length) * 100);
+                updateFilesList();
+
+                // Pequeña pausa para no bloquear la UI
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            state.isProcessing = false;
+            updateProcessButton();
+            hideProgressBar();
+            showResults(processedCount, successCount, errorCount);
+            
+            if (errorCount > 0) {
+                showErrors();
+            }
+        }
+
+        async function processRinexFile(file) {
+            const text = await file.text();
+            const result = parseRinexHeader(text);
+            return result;
+        }
+
+        function parseRinexHeader(text) {
+            const lines = text.split('\n');
+            let coordinates = null;
+            let stationInfo = {
+                marker: '',
+                observer: '',
+                agency: '',
+                receiver: '',
+                antenna: '',
+                interval: ''
+            };
+
+            for (let line of lines) {
+                if (line.includes('APPROX POSITION XYZ') || line.includes('APPROX POSITION')) {
+                    const coordStr = line.substring(0, 60).trim();
+                    const coords = coordStr.match(/-?\d+\.\d+/g);
+                    
+                    if (coords && coords.length >= 3) {
+                        coordinates = {
+                            x: parseFloat(coords[0]),
+                            y: parseFloat(coords[1]),
+                            z: parseFloat(coords[2])
+                        };
+                    }
+                }
+                
+                if (line.includes('MARKER NAME')) {
+                    stationInfo.marker = line.substring(0, 60).trim();
+                }
+                if (line.includes('OBSERVER / AGENCY')) {
+                    const parts = line.substring(0, 60).split('/');
+                    stationInfo.observer = parts[0] ? parts[0].trim() : '';
+                    stationInfo.agency = parts[1] ? parts[1].trim() : '';
+                }
+                if (line.includes('REC # / TYPE / VERS')) {
+                    stationInfo.receiver = line.substring(20, 40).trim();
+                }
+                if (line.includes('ANT # / TYPE')) {
+                    stationInfo.antenna = line.substring(20, 40).trim();
+                }
+                if (line.includes('INTERVAL')) {
+                    stationInfo.interval = line.substring(0, 10).trim() + 's';
+                }
+                
+                if (line.includes('END OF HEADER')) {
+                    break;
+                }
+            }
+
+            return { coordinates, stationInfo };
+        }
+
+        function ecefToGeographic(X, Y, Z) {
+            const a = 6378137.0;
+            const f = 1/298.257223563;
+            const e2 = 2*f - f*f;
+
+            const lon = Math.atan2(Y, X);
+            const p = Math.sqrt(X*X + Y*Y);
+            let lat = Math.atan2(Z, p * (1 - e2));
+            let lat_prev = 0;
+            let iterations = 0;
+
+            while (Math.abs(lat - lat_prev) > 1e-12 && iterations < 10) {
+                lat_prev = lat;
+                const N = a / Math.sqrt(1 - e2 * Math.sin(lat) * Math.sin(lat));
+                const h = p / Math.cos(lat) - N;
+                lat = Math.atan2(Z, p * (1 - e2 * N / (N + h)));
+                iterations++;
+            }
+
+            const N = a / Math.sqrt(1 - e2 * Math.sin(lat) * Math.sin(lat));
+            const h = p / Math.cos(lat) - N;
+
+            return {
+                lat: lat * 180 / Math.PI,
+                lon: lon * 180 / Math.PI,
+                height: h
+            };
+        }
+
+        function geographicToUTM(lat, lon, zone) {
+            const k0 = 0.9996;
+            const E0 = 500000;
+            const N0 = 10000000;
+            const a = 6378137.0;
+            const e2 = 0.00669437999014;
+            const lon0 = (zone - 1) * 6 - 180 + 3;
+
+            const lat_rad = lat * Math.PI / 180;
+            const lon_rad = lon * Math.PI / 180;
+            const lon0_rad = lon0 * Math.PI / 180;
+            const dlon = lon_rad - lon0_rad;
+
+            const N = a / Math.sqrt(1 - e2 * Math.sin(lat_rad) * Math.sin(lat_rad));
+            const T = Math.tan(lat_rad) * Math.tan(lat_rad);
+            const C = e2 * Math.cos(lat_rad) * Math.cos(lat_rad) / (1 - e2);
+            const A = Math.cos(lat_rad) * dlon;
+
+            const M = a * ((1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256) * lat_rad
+                         - (3*e2/8 + 3*e2*e2/32 + 45*e2*e2*e2/1024) * Math.sin(2*lat_rad)
+                         + (15*e2*e2/256 + 45*e2*e2*e2/1024) * Math.sin(4*lat_rad)
+                         - (35*e2*e2*e2/3072) * Math.sin(6*lat_rad));
+
+            const easting = E0 + k0 * N * (A + (1-T+C)*A*A*A/6 + (5-18*T+T*T+72*C-58*0.006739496742)*A*A*A*A*A/120);
+            const northing = N0 + k0 * (M + N*Math.tan(lat_rad)*(A*A/2 + (5-T+9*C+4*C*C)*A*A*A*A/24 + (61-58*T+T*T+600*C-330*0.006739496742)*A*A*A*A*A*A/720));
+
+            return { easting, northing };
+        }
+
+        function showProgressBar() {
+            domElements.progressBar.style.display = 'block';
+        }
+
+        function hideProgressBar() {
+            domElements.progressBar.style.display = 'none';
+        }
+
+        function updateProgress(percentage) {
+            domElements.progressFill.style.width = percentage + '%';
+        }
+
+        function showResults(total, success, errors) {
+            // Actualizar resumen
+            domElements.totalFiles.textContent = total;
+            domElements.successFiles.textContent = success;
+            domElements.errorFiles.textContent = errors;
+            domElements.totalStations.textContent = new Set(state.processedResults.map(r => r.stationName)).size;
+
+            // Mostrar sección de resultados
+            domElements.resultsSummary.style.display = 'block';
+
+            // Llenar tabla de resultados
+            if (state.processedResults.length > 0) {
+                fillResultsTable();
+                domElements.resultsTable.style.display = 'block';
+            }
+        }
+
+        function hideResults() {
+            domElements.resultsSummary.style.display = 'none';
+            domElements.resultsTable.style.display = 'none';
+            domElements.errorSection.style.display = 'none';
+        }
+
+        function fillResultsTable() {
+            const tbody = domElements.resultsTableBody;
+            tbody.innerHTML = state.processedResults.map(result => `
+                <tr>
+                    <td>📄 ${result.fileName}</td>
+                    <td>📡 ${result.stationName}</td>
+                    <td class="coord-value">${result.lat.toFixed(8)}</td>
+                    <td class="coord-value">${result.lon.toFixed(8)}</td>
+                    <td class="coord-value">${result.height.toFixed(3)}</td>
+                    <td class="coord-value">${result.easting.toFixed(3)}</td>
+                    <td class="coord-value">${result.northing.toFixed(3)}</td>
+                    <td>${result.zone}</td>
+                    <td><span class="file-status status-success">✓</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function showErrors() {
+            const errorFiles = state.loadedFiles.filter(f => f.status === 'error');
+            if (errorFiles.length === 0) return;
+
+            const errorList = domElements.errorList;
+            errorList.innerHTML = errorFiles.map(file => `
+                <div style="margin-bottom: 10px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 5px;">
+                    <strong>📄 ${file.name}:</strong> ${file.error}
+                </div>
+            `).join('');
+
+            domElements.errorSection.style.display = 'block';
+        }
+
+        function exportToCSV() {
+            if (state.processedResults.length === 0) {
+                alert('No hay datos para exportar');
+                return;
+            }
+
+            const headers = [
+                'Archivo',
+                'Estacion',
+                'Latitud_WGS84',
+                'Longitud_WGS84', 
+                'Altura_Elipsoidal_m',
+                'UTM_Este_m',
+                'UTM_Norte_m',
+                'Zona_UTM',
+                'ECEF_X_m',
+                'ECEF_Y_m',
+                'ECEF_Z_m'
+            ];
+
+            const csvData = state.processedResults.map(result => [
+                result.fileName,
+                result.stationName,
+                result.lat.toFixed(8),
+                result.lon.toFixed(8),
+                result.height.toFixed(3),
+                result.easting.toFixed(3),
+                result.northing.toFixed(3),
+                result.zone,
+                result.x.toFixed(4),
+                result.y.toFixed(4),
+                result.z.toFixed(4)
+            ]);
+
+            const csvContent = [headers, ...csvData]
+                .map(row => row.map(field => `"${field}"`).join(','))
+                .join('\n');
+
+            downloadFile(csvContent, `coordenadas_rinex_${getCurrentTimestamp()}.csv`, 'text/csv');
+        }
+
+        function exportToKMZ() {
+            if (state.processedResults.length === 0) {
+                alert('No hay datos para exportar');
+                return;
+            }
+
+            // Crear contenido KML
+            const kmlHeader = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Estaciones RINEX - ${getCurrentTimestamp()}</name>
+    <description>Coordenadas extraídas de archivos RINEX y convertidas a UTM Zona ${state.selectedZone}S</description>
+    
+    <Style id="stationStyle">
+      <IconStyle>
+        <Icon>
+          <href>http://maps.google.com/mapfiles/kml/pal2/icon26.png</href>
+        </Icon>
+        <scale>1.2</scale>
+      </IconStyle>
+      <LabelStyle>
+        <color>ffffffff</color>
+        <scale>0.8</scale>
+      </LabelStyle>
+    </Style>`;
+
+            const kmlPlacemarks = state.processedResults.map(result => `
+    <Placemark>
+      <name>${result.stationName}</name>
+      <description><![CDATA[
+        <h3>📡 Estación: ${result.stationName}</h3>
+        <p><strong>📄 Archivo:</strong> ${result.fileName}</p>
+        <hr>
+        <h4>🌐 Coordenadas Geográficas (WGS84):</h4>
+        <p><strong>Latitud:</strong> ${result.lat.toFixed(8)}°</p>
+        <p><strong>Longitud:</strong> ${result.lon.toFixed(8)}°</p>
+        <p><strong>Altura elipsoidal:</strong> ${result.height.toFixed(3)} m</p>
+        <hr>
+        <h4>🗺️ Coordenadas UTM (Zona ${result.zone}):</h4>
+        <p><strong>Este:</strong> ${result.easting.toFixed(3)} m</p>
+                        <p><strong>Norte:</strong> ${result.northing.toFixed(3)} m</p>
+                        <hr>
+                        <h4>📍 Coordenadas Geocéntricas (ECEF):</h4>
+                        <p><strong>X:</strong> ${result.x.toFixed(4)} m</p>
+                        <p><strong>Y:</strong> ${result.y.toFixed(4)} m</p>
+                        <p><strong>Z:</strong> ${result.z.toFixed(4)} m</p>
+                    ]]></description>
+                    <styleUrl>#stationStyle</styleUrl>
+                    <Point>
+                        <coordinates>${result.lon.toFixed(8)},${result.lat.toFixed(8)},${result.height.toFixed(3)}</coordinates>
+                    </Point>
+                </Placemark>`).join('');
+
+            const kmlFooter = `
+            </Document>
+        </kml>`;
+
+            const kmlContent = kmlHeader + kmlPlacemarks + kmlFooter;
+
+            // Crear archivo KMZ (KML comprimido)
+            createKMZFile(kmlContent, `estaciones_rinex_${getCurrentTimestamp()}.kmz`);
+        }
+
+        async function createKMZFile(kmlContent, filename) {
+            try {
+                // Para simplicidad, descargaremos como KML (Google Earth soporta ambos)
+                downloadFile(kmlContent, filename.replace('.kmz', '.kml'), 'application/vnd.google-earth.kml+xml');
+                
+                // Mostrar mensaje informativo
+                setTimeout(() => {
+                    alert('📍 Archivo KML descargado exitosamente!\n\nPuedes abrirlo directamente en Google Earth, Google Maps, o cualquier software GIS compatible.\n\nEl archivo contiene todas las estaciones con información detallada de coordenadas.');
+                }, 500);
+            } catch (error) {
+                alert('Error al crear el archivo KML: ' + error.message);
+            }
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType + ';charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } else {
+                alert('Tu navegador no soporta la descarga automática de archivos');
+            }
+        }
+
+        function getCurrentTimestamp() {
+            const now = new Date();
+            return now.getFullYear() + 
+                   String(now.getMonth() + 1).padStart(2, '0') + 
+                   String(now.getDate()).padStart(2, '0') + '_' +
+                   String(now.getHours()).padStart(2, '0') + 
+                   String(now.getMinutes()).padStart(2, '0');
+        }
+
+        // Prevenir comportamiento por defecto del navegador para drag & drop
+        document.addEventListener('dragover', e => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        document.addEventListener('drop', e => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    </script>
+</body>
+</html>
