@@ -63,7 +63,7 @@
             border: 3px dashed #0ea5e9;
             border-radius: 15px;
             padding: 40px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             transition: all 0.3s ease;
             cursor: pointer;
             background: rgba(255, 255, 255, 0.7);
@@ -86,24 +86,68 @@
             color: #0ea5e9;
         }
 
+        /* Botones de carga: dos en una fila */
+        .load-buttons-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
         .file-btn {
             background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
             color: white;
             border: none;
-            padding: 15px 30px;
+            padding: 14px 26px;
             border-radius: 25px;
             cursor: pointer;
             font-weight: 700;
-            font-size: 1.1em;
-            margin: 10px;
+            font-size: 1em;
             transition: all 0.3s ease;
             text-transform: uppercase;
             letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .file-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 25px rgba(14, 165, 233, 0.3);
+        }
+
+        .folder-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+            border: none;
+            padding: 14px 26px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .folder-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .folder-scan-info {
+            background: rgba(99,102,241,0.08);
+            border: 1px solid #a5b4fc;
+            border-radius: 10px;
+            padding: 10px 18px;
+            color: #3730a3;
+            font-size: 0.92em;
+            margin-top: 10px;
+            display: none;
         }
 
         .zone-selector {
@@ -196,25 +240,10 @@
             text-transform: uppercase;
         }
 
-        .status-pending {
-            background: #fef3c7;
-            color: #92400e;
-        }
-
-        .status-processing {
-            background: #dbeafe;
-            color: #1e40af;
-        }
-
-        .status-success {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .status-error {
-            background: #fee2e2;
-            color: #dc2626;
-        }
+        .status-pending   { background: #fef3c7; color: #92400e; }
+        .status-processing{ background: #dbeafe; color: #1e40af; }
+        .status-success   { background: #dcfce7; color: #166534; }
+        .status-error     { background: #fee2e2; color: #dc2626; }
 
         .progress-bar {
             width: 100%;
@@ -304,9 +333,7 @@
             gap: 20px;
         }
 
-        .summary-item {
-            text-align: center;
-        }
+        .summary-item { text-align: center; }
 
         .summary-number {
             font-size: 2em;
@@ -355,9 +382,7 @@
             z-index: 10;
         }
 
-        tr:hover {
-            background: #f8fafc;
-        }
+        tr:hover { background: #f8fafc; }
 
         .coord-value {
             font-family: monospace;
@@ -372,6 +397,8 @@
             border-left: 5px solid #4299e1;
         }
 
+        .info-section p { margin-bottom: 8px; line-height: 1.6; }
+
         .error-section {
             background: #fed7d7;
             color: #c53030;
@@ -382,27 +409,12 @@
             display: none;
         }
 
-        .hidden {
-            display: none !important;
-        }
-
         @media (max-width: 768px) {
-            .container {
-                margin: 10px;
-            }
-            
-            .content {
-                padding: 20px;
-            }
-            
-            .action-buttons {
-                flex-direction: column;
-                align-items: center;
-            }
-            
-            .btn {
-                min-width: 200px;
-            }
+            .container { margin: 10px; }
+            .content { padding: 20px; }
+            .action-buttons { flex-direction: column; align-items: center; }
+            .btn { min-width: 200px; }
+            .load-buttons-row { flex-direction: column; align-items: center; }
         }
 
         .loading-spinner {
@@ -417,8 +429,22 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
+            0%   { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
+        }
+
+        /* Badge de extensión */
+        .ext-badge {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            font-size: 0.75em;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 8px;
+            margin-right: 3px;
+            font-family: monospace;
+            letter-spacing: 0.5px;
         }
     </style>
 </head>
@@ -426,25 +452,53 @@
     <div class="container">
         <div class="header">
             <h1>🚀 Convertidor Batch RINEX → UTM</h1>
-            <p>Procesa múltiples archivos RINEX y exporta a KMZ/CSV de forma masiva</p>
+            <p>Procesa múltiples archivos RINEX y exporta a KML/CSV de forma masiva</p>
         </div>
-        
+
         <div class="content">
-            <!-- Sección de carga de archivos -->
+
+            <!-- ═══════════════ CARGA DE ARCHIVOS ═══════════════ -->
             <div class="upload-section">
-                <h2 style="color: #0c4a6e; margin-bottom: 25px;">📁 Cargar Archivos RINEX</h2>
-                
+                <h2 style="color:#0c4a6e; margin-bottom:25px;">📁 Cargar Archivos RINEX</h2>
+
                 <div class="file-drop-zone" id="dropZone">
                     <div class="upload-icon">📂</div>
-                    <h3 style="color: #0c4a6e; margin-bottom: 15px;">Arrastra y suelta archivos aquí</h3>
-                    <input type="file" id="rinex-files" accept=".25O,.obs,.rnx,.25D" multiple style="display: none;">
-                    <button class="file-btn" id="selectFilesBtn">
-                        📁 Seleccionar Archivos RINEX
-                    </button>
-                    <p style="color: #64748b; margin-top: 15px;">Soporta múltiples archivos: *.25O, *.25D, *.obs, *.rnx</p>
+                    <h3 style="color:#0c4a6e; margin-bottom:12px;">Arrastra y suelta archivos aquí</h3>
+
+                    <!-- inputs ocultos -->
+                    <input type="file" id="rinex-files"
+                           accept=".25O,.25D,.25o,.25d,.26D,.26d,.26O,.26o,.obs,.rnx"
+                           multiple style="display:none">
+                    <input type="file" id="rinex-folder"
+                           webkitdirectory mozdirectory multiple style="display:none">
+
+                    <div class="load-buttons-row">
+                        <button class="file-btn" id="selectFilesBtn">
+                            📄 Seleccionar Archivos
+                        </button>
+                        <button class="folder-btn" id="selectFolderBtn">
+                            📁 Seleccionar Carpeta
+                        </button>
+                    </div>
+
+                    <p style="color:#64748b; margin-top:12px; font-size:0.92em;">
+                        Extensiones soportadas:
+                        <span class="ext-badge">*.25O</span>
+                        <span class="ext-badge">*.25D</span>
+                        <span class="ext-badge">*.26D</span>
+                        <span class="ext-badge">*.26O</span>
+                        <span class="ext-badge">*.obs</span>
+                        <span class="ext-badge">*.rnx</span>
+                    </p>
+                    <p style="color:#6366f1; margin-top:6px; font-size:0.88em;">
+                        📁 La selección de carpeta escanea <strong>todas las subcarpetas</strong> automáticamente
+                    </p>
                 </div>
 
-                <h3 style="color: #2d3748; margin-bottom: 15px;">Zona UTM de Destino</h3>
+                <!-- Info del escaneo de carpeta -->
+                <div class="folder-scan-info" id="folderScanInfo"></div>
+
+                <h3 style="color:#2d3748; margin-bottom:15px;">Zona UTM de Destino</h3>
                 <div class="zone-selector">
                     <button class="zone-btn" data-zone="17">17S</button>
                     <button class="zone-btn active" data-zone="18">18S</button>
@@ -452,17 +506,17 @@
                 </div>
             </div>
 
-            <!-- Sección de procesamiento -->
+            <!-- ═══════════════ PROCESAMIENTO ═══════════════ -->
             <div class="process-section">
-                <h2 style="color: #2d3748; margin-bottom: 25px; text-align: center;">🔄 Archivos a Procesar</h2>
-                
+                <h2 style="color:#2d3748; margin-bottom:25px; text-align:center;">🔄 Archivos a Procesar</h2>
+
                 <div class="files-list" id="filesList">
-                    <div style="padding: 40px; text-align: center; color: #64748b;">
-                        No hay archivos cargados. Selecciona archivos RINEX para comenzar.
+                    <div style="padding:40px; text-align:center; color:#64748b;">
+                        No hay archivos cargados. Selecciona archivos o una carpeta RINEX para comenzar.
                     </div>
                 </div>
 
-                <div class="progress-bar" id="progressBar" style="display: none;">
+                <div class="progress-bar" id="progressBar" style="display:none;">
                     <div class="progress-fill" id="progressFill"></div>
                 </div>
 
@@ -476,9 +530,9 @@
                 </div>
             </div>
 
-            <!-- Sección de resultados -->
+            <!-- ═══════════════ RESUMEN ═══════════════ -->
             <div class="results-summary" id="resultsSummary">
-                <h3 style="color: #2d3748; margin-bottom: 20px; text-align: center;">📊 Resumen de Resultados</h3>
+                <h3 style="color:#2d3748; margin-bottom:20px; text-align:center;">📊 Resumen de Resultados</h3>
                 <div class="summary-grid">
                     <div class="summary-item">
                         <span class="summary-number" id="totalFiles">0</span>
@@ -498,23 +552,20 @@
                     </div>
                 </div>
 
-                <div class="action-buttons" style="margin-top: 25px;">
-                    <button class="btn btn-export" id="exportCsvBtn">
-                        📊 Exportar CSV
-                    </button>
-                    <button class="btn btn-export" id="exportKmzBtn">
-                        🗺️ Exportar KMZ
-                    </button>
+                <div class="action-buttons" style="margin-top:25px;">
+                    <button class="btn btn-export" id="exportCsvBtn">📊 Exportar CSV</button>
+                    <button class="btn btn-export" id="exportKmlBtn">🗺️ Exportar KML</button>
                 </div>
             </div>
 
-            <!-- Tabla de resultados -->
+            <!-- ═══════════════ TABLA ═══════════════ -->
             <div class="results-table" id="resultsTable">
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
                                 <th>Archivo</th>
+                                <th>Ruta</th>
                                 <th>Estación</th>
                                 <th>Latitud (°)</th>
                                 <th>Longitud (°)</th>
@@ -525,640 +576,471 @@
                                 <th>Estado</th>
                             </tr>
                         </thead>
-                        <tbody id="resultsTableBody">
-                        </tbody>
+                        <tbody id="resultsTableBody"></tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- Sección de errores -->
+            <!-- ═══════════════ ERRORES ═══════════════ -->
             <div class="error-section" id="errorSection">
                 <h3>⚠️ Errores de Procesamiento</h3>
                 <div id="errorList"></div>
             </div>
 
-            <!-- Información -->
+            <!-- ═══════════════ INFO ═══════════════ -->
             <div class="info-section">
                 <h3>ℹ️ Información de Uso</h3>
+                <p><strong>📁 Selección de Carpeta:</strong> Escanea automáticamente todas las subcarpetas en busca de archivos RINEX válidos. No necesitas arrastrar archivo por archivo.</p>
                 <p><strong>🔄 Procesamiento Batch:</strong> Carga múltiples archivos RINEX simultáneamente y procésalos en lotes.</p>
-                <p><strong>📊 Exportación CSV:</strong> Genera un archivo CSV con todas las coordenadas convertidas, ideal para análisis y bases de datos.</p>
-                <p><strong>🗺️ Exportación KMZ:</strong> Crea un archivo KMZ (Google Earth) con todas las estaciones como puntos georreferenciados.</p>
-                <p><strong>🎯 Compatibilidad:</strong> Soporta archivos RINEX estándar (*.25O, *.25D, *.obs, *.rnx) con coordenadas APPROX POSITION XYZ.</p>
-                <p><strong>⚡ Rendimiento:</strong> Optimizado para procesar cientos de archivos de forma eficiente.</p>
+                <p><strong>📊 Exportación CSV:</strong> Genera un archivo CSV con todas las coordenadas convertidas, incluyendo la ruta relativa de cada archivo.</p>
+                <p><strong>🗺️ Exportación KML:</strong> Crea un archivo KML (Google Earth) con todas las estaciones como puntos georreferenciados con información detallada.</p>
+                <p><strong>🎯 Extensiones soportadas:</strong> <span class="ext-badge">*.25O</span> <span class="ext-badge">*.25D</span> <span class="ext-badge">*.26D</span> <span class="ext-badge">*.26O</span> <span class="ext-badge">*.obs</span> <span class="ext-badge">*.rnx</span></p>
+                <p><strong>⚡ Rendimiento:</strong> Optimizado para procesar cientos de archivos de forma eficiente desde múltiples subcarpetas.</p>
             </div>
         </div>
     </div>
 
     <script>
-        // Variables de estado
+        // ─── Estado global ───────────────────────────────────────────────
         const state = {
             selectedZone: 18,
-            loadedFiles: [],
+            loadedFiles: [],       // { file, name, relativePath, size, status, ... }
             processedResults: [],
             isProcessing: false
         };
 
-        // Elementos del DOM
-        const domElements = {
-            dropZone: document.getElementById('dropZone'),
-            fileInput: document.getElementById('rinex-files'),
-            selectFilesBtn: document.getElementById('selectFilesBtn'),
-            filesList: document.getElementById('filesList'),
-            processBtn: document.getElementById('processBtn'),
-            clearBtn: document.getElementById('clearBtn'),
-            progressBar: document.getElementById('progressBar'),
-            progressFill: document.getElementById('progressFill'),
-            resultsSummary: document.getElementById('resultsSummary'),
-            resultsTable: document.getElementById('resultsTable'),
-            resultsTableBody: document.getElementById('resultsTableBody'),
-            errorSection: document.getElementById('errorSection'),
-            errorList: document.getElementById('errorList'),
-            totalFiles: document.getElementById('totalFiles'),
-            successFiles: document.getElementById('successFiles'),
-            errorFiles: document.getElementById('errorFiles'),
-            totalStations: document.getElementById('totalStations'),
-            exportCsvBtn: document.getElementById('exportCsvBtn'),
-            exportKmzBtn: document.getElementById('exportKmzBtn'),
-            zoneButtons: document.querySelectorAll('.zone-btn')
+        // Extensiones RINEX válidas
+        const VALID_EXTS = ['25o', '25d', '26d', '26o', 'obs', 'rnx'];
+
+        // ─── Referencias DOM ─────────────────────────────────────────────
+        const dom = {
+            dropZone:        document.getElementById('dropZone'),
+            fileInput:       document.getElementById('rinex-files'),
+            folderInput:     document.getElementById('rinex-folder'),
+            selectFilesBtn:  document.getElementById('selectFilesBtn'),
+            selectFolderBtn: document.getElementById('selectFolderBtn'),
+            folderScanInfo:  document.getElementById('folderScanInfo'),
+            filesList:       document.getElementById('filesList'),
+            processBtn:      document.getElementById('processBtn'),
+            clearBtn:        document.getElementById('clearBtn'),
+            progressBar:     document.getElementById('progressBar'),
+            progressFill:    document.getElementById('progressFill'),
+            resultsSummary:  document.getElementById('resultsSummary'),
+            resultsTable:    document.getElementById('resultsTable'),
+            resultsTableBody:document.getElementById('resultsTableBody'),
+            errorSection:    document.getElementById('errorSection'),
+            errorList:       document.getElementById('errorList'),
+            totalFiles:      document.getElementById('totalFiles'),
+            successFiles:    document.getElementById('successFiles'),
+            errorFiles:      document.getElementById('errorFiles'),
+            totalStations:   document.getElementById('totalStations'),
+            exportCsvBtn:    document.getElementById('exportCsvBtn'),
+            exportKmlBtn:    document.getElementById('exportKmlBtn'),
+            zoneButtons:     document.querySelectorAll('.zone-btn')
         };
 
-        // Configurar event listeners
-        document.addEventListener('DOMContentLoaded', function() {
-            setupEventListeners();
+        // ─── Event Listeners ─────────────────────────────────────────────
+        dom.zoneButtons.forEach(btn => {
+            btn.addEventListener('click', function () {
+                dom.zoneButtons.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                state.selectedZone = parseInt(this.dataset.zone);
+            });
         });
 
-        function setupEventListeners() {
-            // Selección de zona
-            domElements.zoneButtons.forEach(btn => {
-                btn.addEventListener('click', function() {
-                    domElements.zoneButtons.forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
-                    state.selectedZone = parseInt(this.dataset.zone);
-                });
-            });
+        dom.selectFilesBtn.addEventListener('click', () => dom.fileInput.click());
+        dom.selectFolderBtn.addEventListener('click', () => dom.folderInput.click());
 
-            // Carga de archivos
-            domElements.fileInput.addEventListener('change', handleFileSelect);
-            domElements.selectFilesBtn.addEventListener('click', () => domElements.fileInput.click());
+        dom.fileInput.addEventListener('change', e => {
+            if (state.isProcessing) return alert('No se pueden agregar archivos mientras se está procesando');
+            processFileList(Array.from(e.target.files), false);
+            e.target.value = '';
+        });
 
-            // Drag and drop
-            domElements.dropZone.addEventListener('dragover', handleDragOver);
-            domElements.dropZone.addEventListener('dragleave', handleDragLeave);
-            domElements.dropZone.addEventListener('drop', handleDrop);
-            
-            // Botones de acción
-            domElements.processBtn.addEventListener('click', processAllFiles);
-            domElements.clearBtn.addEventListener('click', clearFiles);
-            domElements.exportCsvBtn.addEventListener('click', exportToCSV);
-            domElements.exportKmzBtn.addEventListener('click', exportToKMZ);
-        }
-
-        function handleDragOver(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.currentTarget.classList.add('dragover');
-        }
-
-        function handleDragLeave(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.currentTarget.classList.remove('dragover');
-        }
-
-        function handleDrop(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.currentTarget.classList.remove('dragover');
-            
-            if (state.isProcessing) {
-                alert('No se pueden agregar archivos mientras se está procesando');
-                return;
-            }
-            
-            const files = Array.from(e.dataTransfer.files);
-            processFileList(files);
-        }
-
-        function handleFileSelect(e) {
-            if (state.isProcessing) {
-                alert('No se pueden agregar archivos mientras se está procesando');
-                return;
-            }
-            
+        dom.folderInput.addEventListener('change', e => {
+            if (state.isProcessing) return alert('No se pueden agregar archivos mientras se está procesando');
             const files = Array.from(e.target.files);
-            processFileList(files);
-            e.target.value = ''; // Resetear input para permitir seleccionar los mismos archivos otra vez
+            processFileList(files, true);
+            e.target.value = '';
+        });
+
+        // Drag & drop
+        dom.dropZone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); dom.dropZone.classList.add('dragover'); });
+        dom.dropZone.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); dom.dropZone.classList.remove('dragover'); });
+        dom.dropZone.addEventListener('drop', e => {
+            e.preventDefault(); e.stopPropagation();
+            dom.dropZone.classList.remove('dragover');
+            if (state.isProcessing) return alert('No se pueden agregar archivos mientras se está procesando');
+            processFileList(Array.from(e.dataTransfer.files), false);
+        });
+
+        dom.processBtn.addEventListener('click', processAllFiles);
+        dom.clearBtn.addEventListener('click', clearFiles);
+        dom.exportCsvBtn.addEventListener('click', exportToCSV);
+        dom.exportKmlBtn.addEventListener('click', exportToKML);
+
+        // Prevenir drag global
+        document.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
+        document.addEventListener('drop',     e => { e.preventDefault(); e.stopPropagation(); });
+
+        // ─── Procesamiento de lista de archivos ──────────────────────────
+        function isRinex(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            return VALID_EXTS.includes(ext);
         }
 
-        function processFileList(files) {
-            const rinexFiles = files.filter(file => {
-                const ext = file.name.toLowerCase().split('.').pop();
-                return ['25o', '25d', 'obs', 'rnx'].includes(ext);
-            });
+        function getRelativePath(file) {
+            // webkitRelativePath existe cuando se usa input[webkitdirectory]
+            return file.webkitRelativePath || file.name;
+        }
+
+        function processFileList(files, fromFolder) {
+            const rinexFiles = files.filter(isRinex);
 
             if (rinexFiles.length === 0) {
-                alert('Por favor, selecciona archivos RINEX válidos (*.25O, *.25D, *.obs, *.rnx)');
+                alert('No se encontraron archivos RINEX válidos.\nExtensiones soportadas: *.25O, *.25D, *.26D, *.26O, *.obs, *.rnx');
                 return;
             }
 
-            // Agregar archivos a la lista (evitar duplicados)
+            let added = 0;
             rinexFiles.forEach(file => {
-                const existingFile = state.loadedFiles.find(f => f.name === file.name && f.size === file.size);
-                if (!existingFile) {
+                const relPath = getRelativePath(file);
+                const exists = state.loadedFiles.some(f => f.relativePath === relPath && f.size === file.size);
+                if (!exists) {
                     state.loadedFiles.push({
-                        file: file,
+                        file,
                         name: file.name,
+                        relativePath: relPath,
                         size: file.size,
                         status: 'pending',
                         coordinates: null,
                         stationInfo: null,
+                        geographic: null,
+                        utm: null,
                         error: null
                     });
+                    added++;
                 }
             });
+
+            if (fromFolder) {
+                // Mostrar info de escaneo
+                const folders = new Set(rinexFiles.map(f => {
+                    const p = f.webkitRelativePath || '';
+                    const parts = p.split('/');
+                    return parts.length > 1 ? parts.slice(0, -1).join('/') : '(raíz)';
+                }));
+                dom.folderScanInfo.style.display = 'block';
+                dom.folderScanInfo.innerHTML =
+                    `📁 Carpeta escaneada — ${rinexFiles.length} archivo(s) RINEX encontrado(s) en ${folders.size} carpeta(s). ` +
+                    `<strong>${added}</strong> nuevo(s) agregado(s).`;
+            } else {
+                dom.folderScanInfo.style.display = 'none';
+            }
 
             updateFilesList();
             updateProcessButton();
         }
 
+        // ─── UI de lista ─────────────────────────────────────────────────
         function updateFilesList() {
-            const filesList = domElements.filesList;
-            
             if (state.loadedFiles.length === 0) {
-                filesList.innerHTML = `
-                    <div style="padding: 40px; text-align: center; color: #64748b;">
-                        No hay archivos cargados. Selecciona archivos RINEX para comenzar.
-                    </div>
-                `;
+                dom.filesList.innerHTML = `<div style="padding:40px; text-align:center; color:#64748b;">No hay archivos cargados. Selecciona archivos o una carpeta RINEX para comenzar.</div>`;
                 return;
             }
 
-            filesList.innerHTML = state.loadedFiles.map((fileData, index) => `
+            dom.filesList.innerHTML = state.loadedFiles.map((fd, i) => `
                 <div class="file-item">
                     <div class="file-info">
-                        <div class="file-name">📄 ${fileData.name}</div>
+                        <div class="file-name">📄 ${fd.name}</div>
                         <div class="file-details">
-                            Tamaño: ${formatFileSize(fileData.size)}
-                            ${fileData.stationInfo ? ` | Estación: ${fileData.stationInfo.marker || 'N/A'}` : ''}
-                            ${fileData.error ? ` | Error: ${fileData.error}` : ''}
+                            📂 ${fd.relativePath} &nbsp;|&nbsp; ${formatFileSize(fd.size)}
+                            ${fd.stationInfo ? ` | Estación: ${fd.stationInfo.marker || 'N/A'}` : ''}
+                            ${fd.error ? ` <span style="color:#dc2626">⚠ ${fd.error}</span>` : ''}
                         </div>
                     </div>
-                    <div class="file-status status-${fileData.status}">
-                        ${getStatusText(fileData.status)}
-                    </div>
+                    <div class="file-status status-${fd.status}">${getStatusText(fd.status)}</div>
                 </div>
             `).join('');
         }
 
-        function getStatusText(status) {
-            const statusTexts = {
-                pending: 'Pendiente',
-                processing: 'Procesando...',
-                success: 'Completado',
-                error: 'Error'
-            };
-            return statusTexts[status] || status;
+        function getStatusText(s) {
+            return { pending:'Pendiente', processing:'Procesando...', success:'Completado', error:'Error' }[s] || s;
         }
 
         function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            if (!bytes) return '0 B';
+            const k = 1024, sizes = ['B','KB','MB','GB'];
             const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            return (bytes / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
         }
 
         function updateProcessButton() {
-            const pendingFiles = state.loadedFiles.filter(f => f.status === 'pending').length;
-            domElements.processBtn.disabled = pendingFiles === 0 || state.isProcessing;
-            domElements.processBtn.innerHTML = state.isProcessing ? 
-                '<span class="loading-spinner"></span>Procesando...' : 
-                `🔄 Procesar ${pendingFiles} Archivos`;
+            const pending = state.loadedFiles.filter(f => f.status === 'pending').length;
+            dom.processBtn.disabled = pending === 0 || state.isProcessing;
+            dom.processBtn.innerHTML = state.isProcessing
+                ? '<span class="loading-spinner"></span>Procesando...'
+                : `🔄 Procesar ${pending} Archivos`;
         }
 
         function clearFiles() {
-            if (state.isProcessing) {
-                alert('No se puede limpiar mientras se está procesando');
-                return;
-            }
-            
+            if (state.isProcessing) return alert('No se puede limpiar mientras se está procesando');
             state.loadedFiles = [];
             state.processedResults = [];
+            dom.folderScanInfo.style.display = 'none';
             updateFilesList();
             updateProcessButton();
             hideResults();
         }
 
+        // ─── Procesamiento RINEX ─────────────────────────────────────────
         async function processAllFiles() {
             if (state.isProcessing) return;
-            
             state.isProcessing = true;
             updateProcessButton();
-            showProgressBar();
+            dom.progressBar.style.display = 'block';
             hideResults();
 
-            const pendingFiles = state.loadedFiles.filter(f => f.status === 'pending');
-            let processedCount = 0;
-            let successCount = 0;
-            let errorCount = 0;
+            const pending = state.loadedFiles.filter(f => f.status === 'pending');
+            let done = 0, ok = 0, fail = 0;
 
-            for (const fileData of pendingFiles) {
+            for (const fd of pending) {
+                fd.status = 'processing';
+                updateFilesList();
+
                 try {
-                    fileData.status = 'processing';
-                    updateFilesList();
-
-                    const result = await processRinexFile(fileData.file);
-                    
+                    const result = await parseRinexFile(fd.file);
                     if (result.coordinates) {
-                        // Convertir coordenadas
-                        const geographic = ecefToGeographic(
-                            result.coordinates.x, 
-                            result.coordinates.y, 
-                            result.coordinates.z
-                        );
-                        const utm = geographicToUTM(geographic.lat, geographic.lon, state.selectedZone);
-
-                        fileData.coordinates = result.coordinates;
-                        fileData.stationInfo = result.stationInfo;
-                        fileData.geographic = geographic;
-                        fileData.utm = utm;
-                        fileData.status = 'success';
-                        successCount++;
-
-                        // Agregar a resultados procesados
+                        const geo = ecefToGeographic(result.coordinates.x, result.coordinates.y, result.coordinates.z);
+                        const utm = geographicToUTM(geo.lat, geo.lon, state.selectedZone);
+                        fd.coordinates  = result.coordinates;
+                        fd.stationInfo  = result.stationInfo;
+                        fd.geographic   = geo;
+                        fd.utm          = utm;
+                        fd.status       = 'success';
+                        ok++;
                         state.processedResults.push({
-                            fileName: fileData.name,
+                            fileName:    fd.name,
+                            relativePath:fd.relativePath,
                             stationName: result.stationInfo.marker || 'N/A',
                             ...result.coordinates,
-                            ...geographic,
+                            ...geo,
                             ...utm,
                             zone: state.selectedZone + 'S'
                         });
                     } else {
-                        fileData.status = 'error';
-                        fileData.error = 'No se encontraron coordenadas APPROX POSITION XYZ';
-                        errorCount++;
+                        fd.status = 'error';
+                        fd.error  = 'Sin coordenadas APPROX POSITION XYZ';
+                        fail++;
                     }
-                } catch (error) {
-                    fileData.status = 'error';
-                    fileData.error = error.message;
-                    errorCount++;
+                } catch (err) {
+                    fd.status = 'error';
+                    fd.error  = err.message;
+                    fail++;
                 }
 
-                processedCount++;
-                updateProgress((processedCount / pendingFiles.length) * 100);
+                done++;
+                dom.progressFill.style.width = (done / pending.length * 100) + '%';
                 updateFilesList();
-
-                // Pequeña pausa para no bloquear la UI
-                await new Promise(resolve => setTimeout(resolve, 50));
+                await new Promise(r => setTimeout(r, 30));
             }
 
             state.isProcessing = false;
             updateProcessButton();
-            hideProgressBar();
-            showResults(processedCount, successCount, errorCount);
-            
-            if (errorCount > 0) {
-                showErrors();
-            }
+            dom.progressBar.style.display = 'none';
+            dom.progressFill.style.width  = '0%';
+            showResults(done, ok, fail);
+            if (fail > 0) showErrors();
         }
 
-        async function processRinexFile(file) {
+        async function parseRinexFile(file) {
             const text = await file.text();
-            const result = parseRinexHeader(text);
-            return result;
+            return parseRinexHeader(text);
         }
 
         function parseRinexHeader(text) {
             const lines = text.split('\n');
             let coordinates = null;
-            let stationInfo = {
-                marker: '',
-                observer: '',
-                agency: '',
-                receiver: '',
-                antenna: '',
-                interval: ''
-            };
+            let stationInfo = { marker:'', observer:'', agency:'', receiver:'', antenna:'', interval:'' };
 
-            for (let line of lines) {
+            for (const line of lines) {
                 if (line.includes('APPROX POSITION XYZ') || line.includes('APPROX POSITION')) {
-                    const coordStr = line.substring(0, 60).trim();
-                    const coords = coordStr.match(/-?\d+\.\d+/g);
-                    
+                    const coords = line.substring(0, 60).trim().match(/-?\d+\.\d+/g);
                     if (coords && coords.length >= 3) {
-                        coordinates = {
-                            x: parseFloat(coords[0]),
-                            y: parseFloat(coords[1]),
-                            z: parseFloat(coords[2])
-                        };
+                        coordinates = { x: parseFloat(coords[0]), y: parseFloat(coords[1]), z: parseFloat(coords[2]) };
                     }
                 }
-                
-                if (line.includes('MARKER NAME')) {
-                    stationInfo.marker = line.substring(0, 60).trim();
-                }
-                if (line.includes('OBSERVER / AGENCY')) {
-                    const parts = line.substring(0, 60).split('/');
-                    stationInfo.observer = parts[0] ? parts[0].trim() : '';
-                    stationInfo.agency = parts[1] ? parts[1].trim() : '';
-                }
-                if (line.includes('REC # / TYPE / VERS')) {
-                    stationInfo.receiver = line.substring(20, 40).trim();
-                }
-                if (line.includes('ANT # / TYPE')) {
-                    stationInfo.antenna = line.substring(20, 40).trim();
-                }
-                if (line.includes('INTERVAL')) {
-                    stationInfo.interval = line.substring(0, 10).trim() + 's';
-                }
-                
-                if (line.includes('END OF HEADER')) {
-                    break;
-                }
+                if (line.includes('MARKER NAME'))       stationInfo.marker   = line.substring(0, 60).trim();
+                if (line.includes('OBSERVER / AGENCY')) { const p = line.substring(0,60).split('/'); stationInfo.observer = (p[0]||'').trim(); stationInfo.agency = (p[1]||'').trim(); }
+                if (line.includes('REC # / TYPE / VERS')) stationInfo.receiver = line.substring(20, 40).trim();
+                if (line.includes('ANT # / TYPE'))        stationInfo.antenna  = line.substring(20, 40).trim();
+                if (line.includes('INTERVAL'))            stationInfo.interval = line.substring(0,10).trim() + 's';
+                if (line.includes('END OF HEADER'))       break;
             }
 
             return { coordinates, stationInfo };
         }
 
+        // ─── Conversiones geodésicas ─────────────────────────────────────
         function ecefToGeographic(X, Y, Z) {
-            const a = 6378137.0;
-            const f = 1/298.257223563;
-            const e2 = 2*f - f*f;
-
+            const a = 6378137.0, f = 1/298.257223563, e2 = 2*f - f*f;
             const lon = Math.atan2(Y, X);
-            const p = Math.sqrt(X*X + Y*Y);
-            let lat = Math.atan2(Z, p * (1 - e2));
-            let lat_prev = 0;
-            let iterations = 0;
-
-            while (Math.abs(lat - lat_prev) > 1e-12 && iterations < 10) {
+            const p   = Math.sqrt(X*X + Y*Y);
+            let lat = Math.atan2(Z, p * (1 - e2)), lat_prev = 0, iter = 0;
+            while (Math.abs(lat - lat_prev) > 1e-12 && iter < 10) {
                 lat_prev = lat;
-                const N = a / Math.sqrt(1 - e2 * Math.sin(lat) * Math.sin(lat));
+                const N = a / Math.sqrt(1 - e2 * Math.sin(lat)**2);
                 const h = p / Math.cos(lat) - N;
                 lat = Math.atan2(Z, p * (1 - e2 * N / (N + h)));
-                iterations++;
+                iter++;
             }
-
-            const N = a / Math.sqrt(1 - e2 * Math.sin(lat) * Math.sin(lat));
-            const h = p / Math.cos(lat) - N;
-
-            return {
-                lat: lat * 180 / Math.PI,
-                lon: lon * 180 / Math.PI,
-                height: h
-            };
+            const N = a / Math.sqrt(1 - e2 * Math.sin(lat)**2);
+            return { lat: lat*180/Math.PI, lon: lon*180/Math.PI, height: p/Math.cos(lat) - N };
         }
 
         function geographicToUTM(lat, lon, zone) {
-            const k0 = 0.9996;
-            const E0 = 500000;
-            const N0 = 10000000;
-            const a = 6378137.0;
-            const e2 = 0.00669437999014;
-            const lon0 = (zone - 1) * 6 - 180 + 3;
-
-            const lat_rad = lat * Math.PI / 180;
-            const lon_rad = lon * Math.PI / 180;
-            const lon0_rad = lon0 * Math.PI / 180;
-            const dlon = lon_rad - lon0_rad;
-
-            const N = a / Math.sqrt(1 - e2 * Math.sin(lat_rad) * Math.sin(lat_rad));
-            const T = Math.tan(lat_rad) * Math.tan(lat_rad);
-            const C = e2 * Math.cos(lat_rad) * Math.cos(lat_rad) / (1 - e2);
-            const A = Math.cos(lat_rad) * dlon;
-
-            const M = a * ((1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256) * lat_rad
-                         - (3*e2/8 + 3*e2*e2/32 + 45*e2*e2*e2/1024) * Math.sin(2*lat_rad)
-                         + (15*e2*e2/256 + 45*e2*e2*e2/1024) * Math.sin(4*lat_rad)
-                         - (35*e2*e2*e2/3072) * Math.sin(6*lat_rad));
-
-            const easting = E0 + k0 * N * (A + (1-T+C)*A*A*A/6 + (5-18*T+T*T+72*C-58*0.006739496742)*A*A*A*A*A/120);
-            const northing = N0 + k0 * (M + N*Math.tan(lat_rad)*(A*A/2 + (5-T+9*C+4*C*C)*A*A*A*A/24 + (61-58*T+T*T+600*C-330*0.006739496742)*A*A*A*A*A*A/720));
-
+            const k0=0.9996, E0=500000, N0=10000000, a=6378137.0, e2=0.00669437999014;
+            const lon0_rad = ((zone-1)*6 - 180 + 3) * Math.PI/180;
+            const φ = lat*Math.PI/180, λ = lon*Math.PI/180, Δλ = λ - lon0_rad;
+            const N = a / Math.sqrt(1 - e2*Math.sin(φ)**2);
+            const T = Math.tan(φ)**2, C = e2*Math.cos(φ)**2/(1-e2), A = Math.cos(φ)*Δλ;
+            const e2p = 0.006739496742;
+            const M = a*((1-e2/4-3*e2**2/64-5*e2**3/256)*φ
+                        -(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*φ)
+                        +(15*e2**2/256+45*e2**3/1024)*Math.sin(4*φ)
+                        -(35*e2**3/3072)*Math.sin(6*φ));
+            const easting  = E0 + k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T**2+72*C-58*e2p)*A**5/120);
+            const northing = N0 + k0*(M + N*Math.tan(φ)*(A**2/2+(5-T+9*C+4*C**2)*A**4/24+(61-58*T+T**2+600*C-330*e2p)*A**6/720));
             return { easting, northing };
         }
 
-        function showProgressBar() {
-            domElements.progressBar.style.display = 'block';
-        }
-
-        function hideProgressBar() {
-            domElements.progressBar.style.display = 'none';
-        }
-
-        function updateProgress(percentage) {
-            domElements.progressFill.style.width = percentage + '%';
-        }
-
+        // ─── Resultados ──────────────────────────────────────────────────
         function showResults(total, success, errors) {
-            // Actualizar resumen
-            domElements.totalFiles.textContent = total;
-            domElements.successFiles.textContent = success;
-            domElements.errorFiles.textContent = errors;
-            domElements.totalStations.textContent = new Set(state.processedResults.map(r => r.stationName)).size;
-
-            // Mostrar sección de resultados
-            domElements.resultsSummary.style.display = 'block';
-
-            // Llenar tabla de resultados
+            dom.totalFiles.textContent   = total;
+            dom.successFiles.textContent = success;
+            dom.errorFiles.textContent   = errors;
+            dom.totalStations.textContent= new Set(state.processedResults.map(r => r.stationName)).size;
+            dom.resultsSummary.style.display = 'block';
             if (state.processedResults.length > 0) {
                 fillResultsTable();
-                domElements.resultsTable.style.display = 'block';
+                dom.resultsTable.style.display = 'block';
             }
         }
 
         function hideResults() {
-            domElements.resultsSummary.style.display = 'none';
-            domElements.resultsTable.style.display = 'none';
-            domElements.errorSection.style.display = 'none';
+            dom.resultsSummary.style.display = 'none';
+            dom.resultsTable.style.display   = 'none';
+            dom.errorSection.style.display   = 'none';
         }
 
         function fillResultsTable() {
-            const tbody = domElements.resultsTableBody;
-            tbody.innerHTML = state.processedResults.map(result => `
+            dom.resultsTableBody.innerHTML = state.processedResults.map(r => `
                 <tr>
-                    <td>📄 ${result.fileName}</td>
-                    <td>📡 ${result.stationName}</td>
-                    <td class="coord-value">${result.lat.toFixed(8)}</td>
-                    <td class="coord-value">${result.lon.toFixed(8)}</td>
-                    <td class="coord-value">${result.height.toFixed(3)}</td>
-                    <td class="coord-value">${result.easting.toFixed(3)}</td>
-                    <td class="coord-value">${result.northing.toFixed(3)}</td>
-                    <td>${result.zone}</td>
+                    <td>📄 ${r.fileName}</td>
+                    <td style="font-size:0.8em; color:#64748b; font-family:monospace;">${r.relativePath}</td>
+                    <td>📡 ${r.stationName}</td>
+                    <td class="coord-value">${r.lat.toFixed(8)}</td>
+                    <td class="coord-value">${r.lon.toFixed(8)}</td>
+                    <td class="coord-value">${r.height.toFixed(3)}</td>
+                    <td class="coord-value">${r.easting.toFixed(3)}</td>
+                    <td class="coord-value">${r.northing.toFixed(3)}</td>
+                    <td>${r.zone}</td>
                     <td><span class="file-status status-success">✓</span></td>
                 </tr>
             `).join('');
         }
 
         function showErrors() {
-            const errorFiles = state.loadedFiles.filter(f => f.status === 'error');
-            if (errorFiles.length === 0) return;
-
-            const errorList = domElements.errorList;
-            errorList.innerHTML = errorFiles.map(file => `
-                <div style="margin-bottom: 10px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 5px;">
-                    <strong>📄 ${file.name}:</strong> ${file.error}
+            const errFiles = state.loadedFiles.filter(f => f.status === 'error');
+            if (!errFiles.length) return;
+            dom.errorList.innerHTML = errFiles.map(f => `
+                <div style="margin-bottom:10px; padding:10px; background:rgba(255,255,255,0.7); border-radius:5px;">
+                    <strong>📄 ${f.relativePath}:</strong> ${f.error}
                 </div>
             `).join('');
-
-            domElements.errorSection.style.display = 'block';
+            dom.errorSection.style.display = 'block';
         }
 
+        // ─── Exportar CSV ─────────────────────────────────────────────────
         function exportToCSV() {
-            if (state.processedResults.length === 0) {
-                alert('No hay datos para exportar');
-                return;
-            }
+            if (!state.processedResults.length) return alert('No hay datos para exportar');
 
-            const headers = [
-                'Archivo',
-                'Estacion',
-                'Latitud_WGS84',
-                'Longitud_WGS84', 
-                'Altura_Elipsoidal_m',
-                'UTM_Este_m',
-                'UTM_Norte_m',
-                'Zona_UTM',
-                'ECEF_X_m',
-                'ECEF_Y_m',
-                'ECEF_Z_m'
-            ];
+            const headers = ['Archivo','Ruta_Relativa','Estacion',
+                'Latitud_WGS84','Longitud_WGS84','Altura_Elipsoidal_m',
+                'UTM_Este_m','UTM_Norte_m','Zona_UTM',
+                'ECEF_X_m','ECEF_Y_m','ECEF_Z_m'];
 
-            const csvData = state.processedResults.map(result => [
-                result.fileName,
-                result.stationName,
-                result.lat.toFixed(8),
-                result.lon.toFixed(8),
-                result.height.toFixed(3),
-                result.easting.toFixed(3),
-                result.northing.toFixed(3),
-                result.zone,
-                result.x.toFixed(4),
-                result.y.toFixed(4),
-                result.z.toFixed(4)
+            const rows = state.processedResults.map(r => [
+                r.fileName, r.relativePath, r.stationName,
+                r.lat.toFixed(8), r.lon.toFixed(8), r.height.toFixed(3),
+                r.easting.toFixed(3), r.northing.toFixed(3), r.zone,
+                r.x.toFixed(4), r.y.toFixed(4), r.z.toFixed(4)
             ]);
 
-            const csvContent = [headers, ...csvData]
-                .map(row => row.map(field => `"${field}"`).join(','))
-                .join('\n');
-
-            downloadFile(csvContent, `coordenadas_rinex_${getCurrentTimestamp()}.csv`, 'text/csv');
+            const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(',')).join('\n');
+            downloadFile(csv, `coordenadas_rinex_${timestamp()}.csv`, 'text/csv');
         }
 
-        function exportToKMZ() {
-            if (state.processedResults.length === 0) {
-                alert('No hay datos para exportar');
-                return;
-            }
+        // ─── Exportar KML ─────────────────────────────────────────────────
+        function exportToKML() {
+            if (!state.processedResults.length) return alert('No hay datos para exportar');
 
-            // Crear contenido KML
-            const kmlHeader = `<?xml version="1.0" encoding="UTF-8"?>
+            const kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>Estaciones RINEX - ${getCurrentTimestamp()}</name>
-    <description>Coordenadas extraídas de archivos RINEX y convertidas a UTM Zona ${state.selectedZone}S</description>
-    
+    <name>Estaciones RINEX - ${timestamp()}</name>
+    <description>Coordenadas extraídas de archivos RINEX. Zona UTM ${state.selectedZone}S</description>
     <Style id="stationStyle">
       <IconStyle>
-        <Icon>
-          <href>http://maps.google.com/mapfiles/kml/pal2/icon26.png</href>
-        </Icon>
+        <Icon><href>http://maps.google.com/mapfiles/kml/pal2/icon26.png</href></Icon>
         <scale>1.2</scale>
       </IconStyle>
-      <LabelStyle>
-        <color>ffffffff</color>
-        <scale>0.8</scale>
-      </LabelStyle>
-    </Style>`;
-
-            const kmlPlacemarks = state.processedResults.map(result => `
+      <LabelStyle><color>ffffffff</color><scale>0.8</scale></LabelStyle>
+    </Style>
+    ${state.processedResults.map(r => `
     <Placemark>
-      <name>${result.stationName}</name>
+      <name>${r.stationName}</name>
       <description><![CDATA[
-        <h3>📡 Estación: ${result.stationName}</h3>
-        <p><strong>📄 Archivo:</strong> ${result.fileName}</p>
+        <h3>📡 Estación: ${r.stationName}</h3>
+        <p><strong>📄 Archivo:</strong> ${r.fileName}</p>
+        <p><strong>📂 Ruta:</strong> ${r.relativePath}</p>
         <hr>
-        <h4>🌐 Coordenadas Geográficas (WGS84):</h4>
-        <p><strong>Latitud:</strong> ${result.lat.toFixed(8)}°</p>
-        <p><strong>Longitud:</strong> ${result.lon.toFixed(8)}°</p>
-        <p><strong>Altura elipsoidal:</strong> ${result.height.toFixed(3)} m</p>
+        <h4>🌐 Geográficas WGS84:</h4>
+        <p>Lat: ${r.lat.toFixed(8)}° &nbsp; Lon: ${r.lon.toFixed(8)}°</p>
+        <p>Altura elipsoidal: ${r.height.toFixed(3)} m</p>
         <hr>
-        <h4>🗺️ Coordenadas UTM (Zona ${result.zone}):</h4>
-        <p><strong>Este:</strong> ${result.easting.toFixed(3)} m</p>
-                        <p><strong>Norte:</strong> ${result.northing.toFixed(3)} m</p>
-                        <hr>
-                        <h4>📍 Coordenadas Geocéntricas (ECEF):</h4>
-                        <p><strong>X:</strong> ${result.x.toFixed(4)} m</p>
-                        <p><strong>Y:</strong> ${result.y.toFixed(4)} m</p>
-                        <p><strong>Z:</strong> ${result.z.toFixed(4)} m</p>
-                    ]]></description>
-                    <styleUrl>#stationStyle</styleUrl>
-                    <Point>
-                        <coordinates>${result.lon.toFixed(8)},${result.lat.toFixed(8)},${result.height.toFixed(3)}</coordinates>
-                    </Point>
-                </Placemark>`).join('');
+        <h4>🗺️ UTM Zona ${r.zone}:</h4>
+        <p>Este: ${r.easting.toFixed(3)} m &nbsp; Norte: ${r.northing.toFixed(3)} m</p>
+        <hr>
+        <h4>📍 ECEF:</h4>
+        <p>X=${r.x.toFixed(3)} m &nbsp; Y=${r.y.toFixed(3)} m &nbsp; Z=${r.z.toFixed(3)} m</p>
+      ]]></description>
+      <styleUrl>#stationStyle</styleUrl>
+      <Point>
+        <coordinates>${r.lon.toFixed(8)},${r.lat.toFixed(8)},${r.height.toFixed(3)}</coordinates>
+      </Point>
+    </Placemark>`).join('')}
+  </Document>
+</kml>`;
 
-            const kmlFooter = `
-            </Document>
-        </kml>`;
-
-            const kmlContent = kmlHeader + kmlPlacemarks + kmlFooter;
-
-            // Crear archivo KMZ (KML comprimido)
-            createKMZFile(kmlContent, `estaciones_rinex_${getCurrentTimestamp()}.kmz`);
+            downloadFile(kml, `estaciones_rinex_${timestamp()}.kml`, 'application/vnd.google-earth.kml+xml');
         }
 
-        async function createKMZFile(kmlContent, filename) {
-            try {
-                // Para simplicidad, descargaremos como KML (Google Earth soporta ambos)
-                downloadFile(kmlContent, filename.replace('.kmz', '.kml'), 'application/vnd.google-earth.kml+xml');
-                
-                // Mostrar mensaje informativo
-                setTimeout(() => {
-                    alert('📍 Archivo KML descargado exitosamente!\n\nPuedes abrirlo directamente en Google Earth, Google Maps, o cualquier software GIS compatible.\n\nEl archivo contiene todas las estaciones con información detallada de coordenadas.');
-                }, 500);
-            } catch (error) {
-                alert('Error al crear el archivo KML: ' + error.message);
-            }
+        // ─── Utilidades ───────────────────────────────────────────────────
+        function downloadFile(content, filename, mime) {
+            const blob = new Blob([content], { type: mime + ';charset=utf-8;' });
+            const url  = URL.createObjectURL(blob);
+            const a    = Object.assign(document.createElement('a'), { href: url, download: filename, style:'display:none' });
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
 
-        function downloadFile(content, filename, mimeType) {
-            const blob = new Blob([content], { type: mimeType + ';charset=utf-8;' });
-            const link = document.createElement('a');
-            
-            if (link.download !== undefined) {
-                const url = URL.createObjectURL(blob);
-                link.setAttribute('href', url);
-                link.setAttribute('download', filename);
-                link.style.visibility = 'hidden';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-            } else {
-                alert('Tu navegador no soporta la descarga automática de archivos');
-            }
+        function timestamp() {
+            const n = new Date();
+            return `${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}_${String(n.getHours()).padStart(2,'0')}${String(n.getMinutes()).padStart(2,'0')}`;
         }
-
-        function getCurrentTimestamp() {
-            const now = new Date();
-            return now.getFullYear() + 
-                   String(now.getMonth() + 1).padStart(2, '0') + 
-                   String(now.getDate()).padStart(2, '0') + '_' +
-                   String(now.getHours()).padStart(2, '0') + 
-                   String(now.getMinutes()).padStart(2, '0');
-        }
-
-        // Prevenir comportamiento por defecto del navegador para drag & drop
-        document.addEventListener('dragover', e => {
-            e.preventDefault();
-            e.stopPropagation();
-        });
-        document.addEventListener('drop', e => {
-            e.preventDefault();
-            e.stopPropagation();
-        });
     </script>
 </body>
 </html>
